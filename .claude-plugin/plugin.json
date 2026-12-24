@@ -1,8 +1,8 @@
 {
   "name": "assertx",
   "displayName": "AssertX",
-  "version": "0.2.1",
-  "description": "QA skills that plan testing, design test cases, and automate or run them. Works in Claude and Claude Code, with or without Jira, Figma, Notion or a browser tool connected.",
+  "version": "0.3.0",
+  "description": "QA skills that plan testing, design test cases, and automate or run them. Works in ChatGPT, Codex, Cursor, Claude and Claude Code, with or without Jira, Figma, Notion or a browser tool connected.",
   "author": {
     "name": "Youssef Mohamed ElSayed"
   },

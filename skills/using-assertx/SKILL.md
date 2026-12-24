@@ -5,7 +5,9 @@ description: Use when starting any software testing or QA work, such as test pla
 
 # Using AssertX
 
-AssertX is a QA crew of roles. Each role is a skill. Pick the role that matches the request, then follow that skill.
+AssertX is a QA crew of roles. Each role is a skill in this plugin. Pick the role that matches the request, open that skill and follow it.
+
+When you can't open another skill yourself, name the role and ask the user to select it, then carry on: `/assertx:designer` in Claude Code, `$assertx:designer` in Codex, `/designer` in Cursor, the `@` menu in ChatGPT.
 
 | Request | Role |
 |---|---|

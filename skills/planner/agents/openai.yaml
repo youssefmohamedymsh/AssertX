@@ -1,0 +1,3 @@
+interface:
+  display_name: "AssertX Planner"
+  short_description: "Plan testing for a sprint, feature or release"

@@ -1,11 +1,11 @@
 # Execute live
 
-Running cases by hand, but done by Claude through a browser or device tool. No code is written.
+Running cases by hand, but done by you, the assistant, through a browser or device tool. No code is written.
 
 ## Before the run
 
-1. **Find the tool.** Look at the tools available: Claude in Chrome, a Playwright browser tool, an Appium or mobile tool, a computer-use tool, or for API cases an HTTP tool (a shell with curl counts). Name the one you'll use. UI cases need a browser or device tool; API cases can run on the HTTP tool even when the user asked for a browser, and say so.
-2. **No fitting tool:** say "No browser or device tool is connected, so I can't run these live." Offer: (a) connect one (for example Claude in Chrome, or a Playwright or Appium tool) and ask again, (b) Automate mode, or (c) the steps as a checklist for the user to run and paste results back. Gap questions can go in the same message. Stop.
+1. **Find the tool.** Look at the tools available: Claude in Chrome, a built-in agent browser (the ChatGPT desktop app and Cursor have one), a Playwright browser tool, an Appium or mobile tool, a computer-use tool, or for API cases an HTTP tool (a shell with curl counts). Name the one you'll use. UI cases need a browser or device tool; API cases can run on the HTTP tool even when the user asked for a browser, and say so.
+2. **No fitting tool:** say "No browser or device tool is connected, so I can't run these live." Offer: (a) connect one (for example Claude in Chrome, the tool's own browser, or a Playwright or Appium tool) and ask again, (b) Automate mode, or (c) the steps as a checklist for the user to run and paste results back. Gap questions can go in the same message. Stop.
 3. **Confirm in one message:** the environment and its URL, the cases in run order, the test accounts, and any step with a real-world effect. Wait for the answer.
 
 ## During the run

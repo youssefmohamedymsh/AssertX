@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Use when the user asks to automate test cases, write automated tests (Playwright, Appium, Cypress, Selenium, API tests), set up or extend a test automation framework, or run or execute test cases now through a browser or device tool such as Claude in Chrome, Playwright or Appium, and report the results.
+description: Use when the user asks to automate test cases, write automated tests (Playwright, Appium, Cypress, Selenium, API tests), set up or extend a test automation framework, or run or execute test cases now through a browser or device tool such as Claude in Chrome, a built-in agent browser, Playwright or Appium, and report the results.
 ---
 
 # AssertX Implementer
@@ -14,6 +14,18 @@ Makes designed test cases run. Three modes:
 | **Execute** | Run test cases now, step by step, through a connected browser or device tool | A report with evidence. No code |
 
 Pick the mode from the request. "Run these cases" with no mention of code is Execute. "Automate", "write tests" or "convert to Playwright" is Automate. A request for both a framework and tests is Framework, then Automate.
+
+## What you can run here
+
+This skill works in several AI tools. Go by the tools you actually have in this session, not by the product's name.
+
+| You have | Framework and Automate | Execute |
+|---|---|---|
+| A shell and the user's project files (for example Claude Code, Codex, Cursor) | Write, run, fix your own test mistakes, report | API cases with curl. UI cases only with a browser or device tool |
+| A cloud sandbox that isn't the user's machine (for example a web chat that can run code) | Write the code. Run it only if the sandbox can reach the app and has the framework | Only against an address the sandbox can reach |
+| Chat only | Write the code and give the run command. Say it was not run | Only with a connected browser or device tool. Otherwise give the steps as a checklist |
+
+A cloud sandbox or cloud browser can't open `localhost` or an internal test environment on the user's network. When the app is there, say so and offer the checklist or a tool on the user's own machine. Never report a run you didn't make.
 
 ## Rules
 
@@ -47,7 +59,7 @@ Pick the mode from the request. "Run these cases" with no mention of code is Exe
 1. Propose the structure from `references/framework-setup.md` and the framework guide (`playwright-ts.md`, `playwright-python.md`, `appium-java.md`, or the existing project's own pattern). For an existing project, propose only what's missing. Show it as a short file tree with one line per file, the packages to install, and the run command. Ask which CI system the team uses, and say when the environment's address (for example localhost) can't be reached from a hosted CI agent.
 2. **Stop and wait** for the user's OK. A user who already chose the framework and said to start the project has not yet seen the structure: still show it and stop, unless they said to skip the proposal.
 3. Build it, installing only the packages they agreed to.
-4. Run one smoke test against the named environment (Claude Code). In Claude chat, give the files and the run command, and say you couldn't run it.
+4. Run one smoke test against the named environment when you can run commands. Otherwise give the files and the run command, and say you couldn't run it.
 5. Report: what was created, how to run it, the smoke test result. Next step: offer Automate mode for the cases at hand.
 
 ## Automate mode
@@ -65,7 +77,7 @@ Pick the mode from the request. "Run these cases" with no mention of code is Exe
    - Conditional expected results (`201 if the fee doesn't count, TBD (Q1)`): settle the condition with a read-only call when you can, assert that branch, and put the answer in Answers found. Otherwise assert only the part that doesn't depend on the question and mark the rest `ASSERTX: TBD (Q#)`.
    - A data row that can't run here (no expired token, no account with the needed balance) is left out with `ASSERTX: not runnable here (<reason>)`, never skipped in code, and counts as Blocked. Missing test data is asked for.
    - Precondition checks get messages starting `Precondition:`, so a failed setup reports as Blocked, not Failed.
-4. **Run** the tests (Claude Code), using the project's own command. In Claude chat, give the code and the run command, say you couldn't run it, and skip to the report.
+4. **Run** the tests when you can run commands, using the project's own command. Otherwise give the code and the run command, say you couldn't run it, and skip to the report.
 5. **Fix and rerun** with `references/run-and-report.md`: only test problems get fixed, up to three tries per test. Product problems and environment problems are reported as they are. Read-only calls that explain a failure (a GET, a preview) are allowed; report them as diagnosis, not as case steps.
 6. **Report** with `references/run-and-report.md`.
 
@@ -73,7 +85,7 @@ Pick the mode from the request. "Run these cases" with no mention of code is Exe
 
 Follow `references/execute-live.md`.
 
-1. Check which browser, device or HTTP tool is connected (for example Claude in Chrome, a Playwright tool, an Appium tool; for API cases, a shell with curl counts). With none that fits the cases, say so in one line and offer: connect a browser or device tool and ask again, Automate mode, or the steps written out for the user to run. Gap questions may go in the same message.
+1. Check which browser, device or HTTP tool is connected (for example Claude in Chrome, the tool's own built-in browser, a Playwright tool, an Appium tool; for API cases, a shell with curl counts). With none that fits the cases, say so in one line and offer: connect a browser or device tool and ask again, Automate mode, or the steps written out for the user to run. Gap questions may go in the same message.
 2. Confirm the environment, the cases in order, and the test accounts. Name any step with a real-world effect and ask about it now.
 3. Run each case step by step. After each step, compare what the app shows with the Expected Result and record Pass or Fail with what you saw. A conditional expected result (`... TBD (Q#)`) is recorded as what you saw, with the question, not as a pass or fail. Read-only calls that explain a failure are allowed and reported as diagnosis.
 4. Take a screenshot at every failure and at each case's final check, when the tool can.
@@ -106,4 +118,4 @@ Start with `# <FEATURE or STORY> test run`, then in this order:
 | Tests named `test1`, `should work` | `<Case ID> <title>` |
 | A new framework next to the existing one | Match the project |
 | `waitForTimeout(5000)` to fix a flaky step | Wait for a visible state instead |
-| Claiming a run in Claude chat | Say the code wasn't run |
+| Claiming a run you couldn't make | Say the code wasn't run |

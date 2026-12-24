@@ -1,0 +1,3 @@
+interface:
+  display_name: "AssertX Designer"
+  short_description: "Design or review test cases from a story or spec"

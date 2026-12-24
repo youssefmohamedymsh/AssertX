@@ -1,0 +1,43 @@
+{
+  "name": "assertx",
+  "version": "0.3.0",
+  "description": "QA skills that plan testing, design test cases, and automate or run them. Works in ChatGPT, Codex, Cursor, Claude and Claude Code, with or without Jira, Figma, Notion or a browser tool connected.",
+  "author": {
+    "name": "Youssef Mohamed ElSayed"
+  },
+  "homepage": "https://github.com/youssefmohamedymsh/AssertX",
+  "repository": "https://github.com/youssefmohamedymsh/AssertX",
+  "license": "MIT",
+  "keywords": [
+    "qa",
+    "testing",
+    "test-cases",
+    "test-plan",
+    "test-design",
+    "test-automation",
+    "playwright",
+    "appium",
+    "xray",
+    "jira",
+    "istqb"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AssertX",
+    "shortDescription": "Plan testing, design test cases, automate and run them",
+    "longDescription": "AssertX is a QA crew of roles: a planner, a test designer and an implementer. It asks about gaps before it writes, marks assumptions instead of inventing requirements, and keeps one test case format.",
+    "developerName": "Youssef Mohamed ElSayed",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Use AssertX to design test cases for this story.",
+      "Use AssertX to review my draft tests.",
+      "Use AssertX to plan testing for this release."
+    ],
+    "websiteURL": "https://github.com/youssefmohamedymsh/AssertX"
+  }
+}
