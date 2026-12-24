@@ -1,0 +1,15 @@
+{
+  "_source": "Values given by the user for the QA environment (Dec 22, 2026), names read from GET /api/v1/beneficiaries and GET /api/v1/accounts in QA",
+  "fee": 5,
+  "otp": { "valid": "123456", "expired": "999999" },
+  "accounts": {
+    "current": { "id": "ACC-CUR-001", "displayName": "Current account", "resetBalance": 200000 },
+    "savings": { "id": "ACC-SAV-002", "displayName": "Savings account", "resetBalance": 30000 },
+    "closed": { "id": "ACC-CUR-009" },
+    "otherCustomer": { "id": "ACC-CUR-777" }
+  },
+  "beneficiaries": {
+    "ben1": { "id": "BEN-01", "name": "Mona Adel" },
+    "ben2": { "id": "BEN-02", "name": "Karim Fawzy" }
+  }
+}

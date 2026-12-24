@@ -1,0 +1,12 @@
+{
+  "name": "assertx",
+  "description": "AssertX, a QA plugin for Claude and Claude Code: plan testing, design test cases, automate and run them.",
+  "owner": { "name": "Youssef Mohamed ElSayed" },
+  "plugins": [
+    {
+      "name": "assertx",
+      "source": "./",
+      "description": "QA skills that plan testing, design test cases, and automate or run them."
+    }
+  ]
+}

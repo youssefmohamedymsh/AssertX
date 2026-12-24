@@ -1,0 +1,1 @@
+We're releasing "Transfers v2" for the retail mobile app: send money to saved beneficiaries (PAY-142), add a new beneficiary with OTP (PAY-143), and the transfer history screen (PAY-150). Two QA engineers including me, 4 developers. Backend is REST, mobile is Android and iOS. We use Jira with Xray. Can you put together a test plan?

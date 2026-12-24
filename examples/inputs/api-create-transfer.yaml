@@ -1,0 +1,49 @@
+openapi: 3.0.3
+info:
+  title: Transfers API
+  version: 1.0.0
+paths:
+  /api/v1/transfers:
+    post:
+      summary: Create a transfer to a saved beneficiary
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sourceAccountId, beneficiaryId, amount, currency, otp]
+              properties:
+                sourceAccountId: { type: string }
+                beneficiaryId: { type: string }
+                amount: { type: number, minimum: 0.01, maximum: 50000 }
+                currency: { type: string, enum: [EGP] }
+                otp: { type: string, pattern: '^[0-9]{6}$' }
+                note: { type: string, maxLength: 140 }
+      responses:
+        '201':
+          description: Transfer created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transferId: { type: string }
+                  reference: { type: string }
+                  status: { type: string, enum: [COMPLETED, PENDING] }
+                  availableBalance: { type: number }
+        '400': { description: Validation error }
+        '401': { description: Missing or invalid token }
+        '403': { description: Account does not belong to the customer }
+        '409': { description: Duplicate Idempotency-Key with a different body }
+        '422': { description: Business rule failed (limit, balance, OTP expired or wrong) }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }

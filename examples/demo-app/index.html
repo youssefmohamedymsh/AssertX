@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Demo Bank: Transfers</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 420px; margin: 40px auto; padding: 0 16px; }
+    section { display: none; } section.active { display: block; }
+    label { display: block; margin-top: 12px; } input, select, button { margin-top: 4px; padding: 6px; width: 100%; box-sizing: border-box; }
+    button { margin-top: 16px; cursor: pointer; } [role=alert] { color: #b00020; margin-top: 12px; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; } dt { color: #555; }
+  </style>
+</head>
+<body>
+  <h1>Demo Bank</h1>
+
+  <section id="login" class="active" aria-labelledby="login-title">
+    <h2 id="login-title">Sign in</h2>
+    <form id="login-form">
+      <label for="username">Username</label><input id="username" autocomplete="username">
+      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+      <button type="submit">Sign in</button>
+    </form>
+    <div id="login-error" role="alert"></div>
+  </section>
+
+  <section id="transfer" aria-labelledby="transfer-title">
+    <h2 id="transfer-title">Send money</h2>
+    <form id="transfer-form">
+      <label for="source">From account</label><select id="source" data-testid="source-account"></select>
+      <label for="beneficiary">To beneficiary</label><select id="beneficiary" data-testid="beneficiary"></select>
+      <label for="amount">Amount (EGP)</label><input id="amount" inputmode="decimal" data-testid="amount">
+      <button type="submit">Continue</button>
+    </form>
+    <div id="transfer-error" role="alert"></div>
+  </section>
+
+  <section id="summary" aria-labelledby="summary-title">
+    <h2 id="summary-title">Review transfer</h2>
+    <dl data-testid="summary">
+      <dt>From</dt><dd id="s-source"></dd>
+      <dt>To</dt><dd id="s-beneficiary"></dd>
+      <dt>IBAN</dt><dd id="s-iban"></dd>
+      <dt>Amount</dt><dd id="s-amount"></dd>
+      <dt>Fee</dt><dd id="s-fee"></dd>
+      <dt>Total debit</dt><dd id="s-total"></dd>
+    </dl>
+    <p>We sent a one-time password to your phone.</p>
+    <form id="otp-form">
+      <label for="otp">One-time password</label><input id="otp" inputmode="numeric" maxlength="6">
+      <button type="submit">Confirm transfer</button>
+    </form>
+    <div id="otp-error" role="alert"></div>
+  </section>
+
+  <section id="done" aria-labelledby="done-title">
+    <h2 id="done-title">Transfer completed</h2>
+    <p>Reference: <strong data-testid="reference" id="reference"></strong></p>
+    <p>Available balance: <span data-testid="available-balance" id="balance"></span> EGP</p>
+    <button id="again" type="button">Make another transfer</button>
+  </section>
+
+<script>
+  let token = null, pending = null;
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function show(id) { document.querySelectorAll('section').forEach((s) => s.classList.toggle('active', s.id === id)); }
+  async function call(method, url, body, extra) {
+    const res = await fetch(url, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}, extra || {}), body: body ? JSON.stringify(body) : undefined });
+    return { status: res.status, data: await res.json() };
+  }
+  async function loadForm() {
+    const accs = (await call('GET', '/api/v1/accounts')).data;
+    $('source').innerHTML = accs.map((a) => `<option value="${a.id}">${a.name} (${a.id}) - ${fmt(a.availableBalance)} EGP</option>`).join('');
+    const bens = (await call('GET', '/api/v1/beneficiaries')).data;
+    $('beneficiary').innerHTML = bens.map((b) => `<option value="${b.id}">${b.name} - ${b.maskedIban}</option>`).join('');
+    $('amount').value = ''; $('transfer-error').textContent = '';
+    show('transfer');
+  }
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await call('POST', '/api/login', { username: $('username').value, password: $('password').value });
+    if (r.status !== 200) { $('login-error').textContent = r.data.message; return; }
+    token = r.data.token; await loadForm();
+  });
+  $('transfer-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = $('amount').value.trim();
+    const body = { sourceAccountId: $('source').value, beneficiaryId: $('beneficiary').value, amount: raw === '' ? null : Number(raw), currency: 'EGP' };
+    const r = await call('POST', '/api/v1/transfers/preview', body);
+    if (r.status !== 200) { $('transfer-error').textContent = r.data.message; return; }
+    pending = body;
+    $('s-source').textContent = r.data.sourceAccount; $('s-beneficiary').textContent = r.data.beneficiaryName;
+    $('s-iban').textContent = r.data.maskedIban; $('s-amount').textContent = fmt(r.data.amount) + ' EGP';
+    $('s-fee').textContent = fmt(r.data.fee) + ' EGP'; $('s-total').textContent = fmt(r.data.totalDebit) + ' EGP';
+    $('otp').value = ''; $('otp-error').textContent = '';
+    show('summary');
+  });
+  $('otp-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await call('POST', '/api/v1/transfers', Object.assign({}, pending, { otp: $('otp').value }), { 'Idempotency-Key': crypto.randomUUID() });
+    if (r.status !== 201) { $('otp-error').textContent = r.data.message; return; }
+    $('reference').textContent = r.data.reference; $('balance').textContent = fmt(r.data.availableBalance);
+    show('done');
+  });
+  $('again').addEventListener('click', loadForm);
+</script>
+</body>
+</html>
