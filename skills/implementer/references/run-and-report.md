@@ -25,7 +25,7 @@ A flaky pass (fails, then passes on rerun with no change) is reported as flaky, 
 
 ## Before sharing results
 
-Traces, HAR files, videos and request logs can hold passwords, tokens and test data. Before sharing, check the report and any output you attach for the secret values, by comparing against the environment variables without printing them. Keep trace and HAR files out of the report.
+Traces, HAR files, videos, request logs and HTML reports can hold passwords, tokens and test data. Playwright's HTML report shows the value of every `fill()` and packs its data, so a plain text search finds nothing: use the check in `playwright-ts.md`. Before sharing, check the report and any output you attach for the secret values, by comparing against the environment variables without printing them. Keep trace and HAR files out of the report.
 
 ## Results
 
@@ -34,10 +34,10 @@ Traces, HAR files, videos and request logs can hold passwords, tokens and test d
 | Passed | Every check ran and passed |
 | Partial | The checks that ran passed; some couldn't run here (named) |
 | Failed | At least one check failed |
-| Blocked | The case never reached its checks (label and reason given) |
+| Blocked | No check of the case was reached (label and reason given) |
 | Not run | Not attempted in this run |
 
-A case with data rows takes the worst result of its rows. Count per case, and also per test when the numbers differ.
+A case with data rows: **Failed** if any row failed. **Blocked** if no row reached its checks. **Partial** if some rows passed and others were blocked or couldn't run here; name them. **Passed** only if every row passed. Count per case, and also per test when the numbers differ.
 
 ## Report
 

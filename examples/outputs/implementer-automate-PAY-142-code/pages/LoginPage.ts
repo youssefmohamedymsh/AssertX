@@ -12,7 +12,12 @@ export class LoginPage {
   async goto() { await this.page.goto('/'); }
   async signIn(user: string, password: string) {
     await this.username.fill(user);
-    await this.password.fill(password);
+    // Not fill(): Playwright writes a filled value into the HTML report as the step's title.
+    await this.password.evaluate((el, v) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, v);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, password);
     await this.submit.click();
   }
 }

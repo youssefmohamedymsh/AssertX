@@ -1,6 +1,7 @@
 import { APIRequestContext, APIResponse } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { env } from '../config/env';
+import { send } from './send';
 import { data } from '../data/testData';
 
 export type TransferBody = {
@@ -26,12 +27,12 @@ export class TransfersApi {
   async create(body: TransferBody, opts: { authorization: string | null; idempotencyKey?: string }): Promise<APIResponse> {
     const headers: Record<string, string> = { 'Idempotency-Key': opts.idempotencyKey ?? randomUUID() };
     if (opts.authorization !== null) headers.Authorization = opts.authorization;
-    return this.request.post(`${env.apiUrl}/api/v1/transfers`, { headers, data: body });
+    return send(this.request, 'POST', `${env.apiUrl}/api/v1/transfers`, { headers, data: body });
   }
 
   // POST /api/v1/transfers/preview: same body minus otp; returns the summary or an error.
   async preview(body: TransferBody, token: string): Promise<APIResponse> {
     const { otp: _otp, ...rest } = body;
-    return this.request.post(`${env.apiUrl}/api/v1/transfers/preview`, { headers: { Authorization: `Bearer ${token}` }, data: rest });
+    return send(this.request, 'POST', `${env.apiUrl}/api/v1/transfers/preview`, { headers: { Authorization: `Bearer ${token}` }, data: rest });
   }
 }

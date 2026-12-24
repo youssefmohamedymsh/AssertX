@@ -36,9 +36,13 @@ The reset hook is refused for any environment other than `qa`.
 | One case | `npx playwright test -g "PAY-142-NEG-07"` |
 | By tag | `npx playwright test --grep @PAY-142` |
 | Open the HTML report | `npm run report` |
+| Check the report for a password or token before sharing it | `node check-report.mjs`, with `TEST_PASSWORD` set |
 
 JUnit XML is written to `test-results/junit.xml`. Screenshots are kept on failure only; traces are off
 because they record request bodies, headers and typed passwords.
+
+This project was generated on Dec 22, 2026. On Dec 24 the password entry, the request helper (`api/send.ts`)
+and `check-report.mjs` were changed by hand to keep the password and token out of reports.
 
 ## Layout
 

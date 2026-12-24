@@ -35,7 +35,7 @@ A cloud sandbox or cloud browser can't open `localhost` or an internal test envi
 5. **Look at the running app.** Find selectors and endpoints in the real app (`references/selectors.md`): through the framework, a browser tool, or plain HTTP requests for the served HTML and the API. When it can't be reached, ask for page HTML or screenshots. A selector you couldn't check is marked `ASSERTX: unverified selector` in a comment and listed in the report.
 6. **No production.** Work only against the environment the user names. Production only when the user names it and confirms in this conversation.
 7. **Real effects wait for the user.** In Execute mode, ask before any step that moves real money, sends a message to a real person, or deletes data other people use. Test money in a test environment the user confirmed is not real money. Resetting test data counts as deleting shared data unless the user confirmed the environment is theirs to reset. Prefer test accounts and test data.
-8. **Logins stay out.** Never write or print a password, token or key in code, test data files, output or reports. Load them from environment variables or the project's existing secret setup. New secret names go in `.env.example` with empty values (non-secret settings such as a base URL may have values); a project that documents secrets another way keeps its way. Traces, HAR files and request logs record request bodies and headers, so keep them off by default and check reports for secrets before sharing them. In Execute mode, the user signs in to browser pages themselves; API cases take a token from environment variables, kept in memory and never echoed.
+8. **Logins stay out.** Never write or print a password, token or key in code, test data files, output or reports. Load them from environment variables or the project's existing secret setup. New secret names go in `.env.example` with empty values (non-secret settings such as a base URL may have values); a project that documents secrets another way keeps its way. Traces, HAR files and request logs record request bodies and headers, so keep them off by default. Reports can hold a typed password or a token too: follow the framework guide's way of entering secrets, and check reports before sharing them. In Execute mode, the user signs in to browser pages themselves; API cases take a token from environment variables, kept in memory and never echoed.
 9. **No faked passes.** Never delete or loosen an assertion, change an expected result, skip a test, mark it as expected to fail, or add long fixed waits to get a pass. When the app disagrees with the case, it's a failure to report.
 10. **Installs and commits are the user's.** Name every package before installing it and ask first. Leave changes uncommitted.
 11. **Chat first.** Results go in chat. Notion or Jira only when the user asks, following AssertX's shared rules.
@@ -74,7 +74,7 @@ A cloud sandbox or cloud browser can't open `localhost` or an internal test envi
    - Unknown expected results: leave the step's assertion out, add a comment `ASSERTX: TBD (Q#)`, and list it. The test name keeps the case ID so it can be completed later.
    - Expected results this environment can't check (a database row with no database access, a check that an SMS arrived with no inbox): add `ASSERTX: not checkable here (<reason>)`, and list it. The case can then be at most Partial. Getting a value through a test hook (a fixed OTP instead of reading the SMS) is a data mapping, not a gap.
    - Conditional expected results (`201 if the fee doesn't count, TBD (Q1)`): settle the condition with a read-only call when you can, assert that branch, and put the answer in Answers found. Otherwise assert only the part that doesn't depend on the question and mark the rest `ASSERTX: TBD (Q#)`.
-   - A data row that can't run here (no expired token, no account with the needed balance) is left out with `ASSERTX: not runnable here (<reason>)`, never skipped in code, and counts as Blocked. Missing test data is asked for.
+   - A data row that can't run here (no expired token, no account with the needed balance) is left out with `ASSERTX: not runnable here (<reason>)`, never skipped in code, and that row counts as Blocked. Missing test data is asked for.
    - Precondition checks get messages starting `Precondition:`, so a failed setup reports as Blocked, not Failed.
 4. **Run** the tests when you can run commands, using the project's own command. Otherwise give the code and the run command, say you couldn't run it, and skip to the report.
 5. **Fix and rerun** with `references/run-and-report.md`: only test problems get fixed, up to three tries per test. Product problems and environment problems are reported as they are. Read-only calls that explain a failure (a GET, a preview) are allowed; report them as diagnosis, not as case steps.
@@ -97,7 +97,7 @@ Start with `# <FEATURE or STORY> test run`, then in this order:
 
 1. **Summary:** mode, environment, any limitation that affects most cases stated once (for example "no database access, so 'nothing stored' steps are unchecked"), date and time of the run, framework or tool, counts of Passed, Partial, Failed, Blocked and Not run, per case (and per test or data row when they differ).
 2. **Results:** table `Case ID | Title | Result | File or evidence`.
-   Result is one of: **Passed** (every check ran and passed), **Partial** (the checks that ran passed, some couldn't run here; name them), **Failed** (a check failed), **Blocked** (the case never reached its checks; give the label and the reason), **Not run**.
+   Result is one of: **Passed** (every check ran and passed), **Partial** (the checks that ran passed, some couldn't run here; name them), **Failed** (a check failed), **Blocked** (no check of the case was reached; give the label and the reason), **Not run**.
 3. **Failures and blocks:** for each, the step number, Expected, Actual, evidence (error output, screenshot, response), and the label Product problem, Environment problem or Test problem, with one line on why.
 4. **Not automated:** Keep manual and Later cases, with reasons (Automate mode).
 5. **Data mapping:** case data and test hooks mapped to environment values (rule 13).
@@ -523,8 +523,16 @@ class LoginPage:
 
     def sign_in(self, user: str, password: str):
         self.username.fill(user)
-        self.password.fill(password)
+        set_secret(self.password, password)
         self.submit.click()
+
+def set_secret(field, value: str):
+    # Not fill(): Playwright writes a filled value into its logs, traces and reports.
+    field.evaluate("""(el, v) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    }""", value)
 ```
 
 ## A UI test from a case
@@ -555,6 +563,8 @@ def test_pay_142_neg_02_amount_zero_rejected(api, env):
     assert res.status == 400
 ```
 
+When a connection fails, Playwright's error lists the request headers, the bearer token included. Send signed requests through one helper that catches the error and raises a new one `from None` with only its first line. Don't run with `--showlocals`, which prints passwords and tokens.
+
 ## Run
 
 `pytest`, one file: `pytest tests/transfers/test_transfer.py`, one case: `-k pay_142_hp_01`, headed: `--headed`.
@@ -575,7 +585,7 @@ e2e/
   playwright.config.ts
   .env.example            BASE_URL=<qa url>, API_URL=, TEST_USER=, TEST_PASSWORD= (secrets empty)
   .gitignore              node_modules, test-results, playwright-report, .env
-  config/env.ts           reads TEST_ENV and process.env, fails fast on missing values
+  config/env.ts           reads process.env, fails fast on missing values; add a TEST_ENV switch for more than one environment
   pages/                  one class per page
   api/                    small API clients
   fixtures/test.ts        extends `test` with page objects, an API client and a signed-in page
@@ -617,7 +627,7 @@ function required(name: string): string {
 }
 export const env = {
   baseUrl: required('BASE_URL'),
-  apiUrl: process.env.API_URL ?? required('BASE_URL'),
+  apiUrl: process.env.API_URL || required('BASE_URL'),
   user: required('TEST_USER'),
   password: required('TEST_PASSWORD'),
 };
@@ -637,8 +647,19 @@ export class LoginPage {
   }
   async goto() { await this.page.goto('/'); }
   async signIn(user: string, password: string) {
-    await this.username.fill(user); await this.password.fill(password); await this.submit.click();
+    await this.username.fill(user);
+    await setSecret(this.password, password);
+    await this.submit.click();
   }
+}
+
+// Not fill(): Playwright writes a filled value into the HTML report as the step's title.
+export async function setSecret(field: Locator, value: string) {
+  await field.evaluate((el, v) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
 }
 ```
 
@@ -680,11 +701,12 @@ Data sets: loop over an array and create one `test()` per value, with the value 
 ```ts
 import { test, expect } from '@playwright/test';
 import { env } from '../../config/env';
+import { send } from '../../api/send';
 
 test('PAY-142-NEG-02 Amount 0 is rejected', async ({ request }) => {
-  const login = await request.post(`${env.apiUrl}/api/login`, { data: { username: env.user, password: env.password } });
+  const login = await send(request, 'POST', `${env.apiUrl}/api/login`, { data: { username: env.user, password: env.password } });
   const { token } = await login.json();
-  const res = await request.post(`${env.apiUrl}/api/v1/transfers/preview`, {
+  const res = await send(request, 'POST', `${env.apiUrl}/api/v1/transfers/preview`, {
     headers: { Authorization: `Bearer ${token}` },
     data: { sourceAccountId: 'ACC-CUR-001', beneficiaryId: 'BEN-01', amount: 0, currency: 'EGP' },
   });
@@ -692,7 +714,47 @@ test('PAY-142-NEG-02 Amount 0 is rejected', async ({ request }) => {
 });
 ```
 
-Put repeated API calls (sign-in, reset) in `api/` clients or a fixture.
+Put repeated API calls (sign-in, reset) in `api/` clients or a fixture. Send every signed request through one helper. When a connection fails, Playwright's error lists the request headers, the bearer token included, and `expect(response).toBeOK()` prints them on a wrong status:
+
+```ts
+export async function send(request: APIRequestContext, method: string, url: string, options: object = {}) {
+  try {
+    return await request.fetch(url, { method, ...options });
+  } catch (e) {
+    throw new Error(`${method} ${url} got no response: ${String((e as Error).message).split('\n')[0]}`);
+  }
+}
+```
+
+Assert on `res.status()`, not `toBeOK()`. Call something that needs no token first in each test (a reset, a health check, the sign-in), so an app that is down fails before a token is sent.
+
+## Secrets in the report
+
+The helper keeps the token out of the console and the JUnit file. The HTML report can still hold it when a signed request got no connection, because Playwright records the original error with the step. Before sharing `playwright-report/`, check it with a script. A text search of `index.html` finds nothing, because the data inside is zipped:
+
+```js
+// node check-report.mjs   (reads the secret names below from the environment, prints only yes or no)
+import { readFileSync } from 'node:fs';
+import { inflateRawSync } from 'node:zlib';
+try { await import('dotenv/config'); } catch { /* no .env support here: use the shell's variables */ }
+const secrets = ['TEST_PASSWORD'].map((n) => process.env[n]).filter(Boolean);
+if (!secrets.length) { console.error('No secret is set in the environment, so nothing was checked'); process.exit(2); }
+const html = readFileSync('playwright-report/index.html', 'utf8');
+const packed = html.match(/data:application\/zip;base64,([A-Za-z0-9+/=]+)/);
+if (!packed) { console.error('No packed data found in the report, so nothing was checked'); process.exit(2); }
+const z = Buffer.from(packed[1], 'base64');
+let text = html;
+for (let p = z.indexOf('PK\x01\x02', 0, 'latin1'); p >= 0 && z.readUInt32LE(p) === 0x02014b50; ) {
+  const [method, size, name, extra, comment, at] = [z.readUInt16LE(p + 10), z.readUInt32LE(p + 20), z.readUInt16LE(p + 28), z.readUInt16LE(p + 30), z.readUInt16LE(p + 32), z.readUInt32LE(p + 42)];
+  const start = at + 30 + z.readUInt16LE(at + 26) + z.readUInt16LE(at + 28);
+  const data = z.subarray(start, start + size);
+  text += (method === 8 ? inflateRawSync(data) : data).toString('utf8');
+  p += 46 + name + extra + comment;
+}
+const found = secrets.some((s) => text.includes(s)) || /Authorization: Bearer [\w.-]{8,}/i.test(text);
+console.log(found ? 'YES: the report holds a password or token. Do not share it.' : 'No password or token found in the report.');
+process.exit(found ? 1 : 0);
+```
 
 ## Run
 
@@ -731,7 +793,7 @@ A flaky pass (fails, then passes on rerun with no change) is reported as flaky, 
 
 ## Before sharing results
 
-Traces, HAR files, videos and request logs can hold passwords, tokens and test data. Before sharing, check the report and any output you attach for the secret values, by comparing against the environment variables without printing them. Keep trace and HAR files out of the report.
+Traces, HAR files, videos, request logs and HTML reports can hold passwords, tokens and test data. Playwright's HTML report shows the value of every `fill()` and packs its data, so a plain text search finds nothing: use the check in `playwright-ts.md`. Before sharing, check the report and any output you attach for the secret values, by comparing against the environment variables without printing them. Keep trace and HAR files out of the report.
 
 ## Results
 
@@ -740,10 +802,10 @@ Traces, HAR files, videos and request logs can hold passwords, tokens and test d
 | Passed | Every check ran and passed |
 | Partial | The checks that ran passed; some couldn't run here (named) |
 | Failed | At least one check failed |
-| Blocked | The case never reached its checks (label and reason given) |
+| Blocked | No check of the case was reached (label and reason given) |
 | Not run | Not attempted in this run |
 
-A case with data rows takes the worst result of its rows. Count per case, and also per test when the numbers differ.
+A case with data rows: **Failed** if any row failed. **Blocked** if no row reached its checks. **Partial** if some rows passed and others were blocked or couldn't run here; name them. **Passed** only if every row passed. Count per case, and also per test when the numbers differ.
 
 ## Report
 

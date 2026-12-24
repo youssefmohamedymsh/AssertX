@@ -84,8 +84,16 @@ class LoginPage:
 
     def sign_in(self, user: str, password: str):
         self.username.fill(user)
-        self.password.fill(password)
+        set_secret(self.password, password)
         self.submit.click()
+
+def set_secret(field, value: str):
+    # Not fill(): Playwright writes a filled value into its logs, traces and reports.
+    field.evaluate("""(el, v) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    }""", value)
 ```
 
 ## A UI test from a case
@@ -115,6 +123,8 @@ def test_pay_142_neg_02_amount_zero_rejected(api, env):
                    data={"sourceAccountId": "ACC-CUR-001", "beneficiaryId": "BEN-01", "amount": 0, "currency": "EGP"})
     assert res.status == 400
 ```
+
+When a connection fails, Playwright's error lists the request headers, the bearer token included. Send signed requests through one helper that catches the error and raises a new one `from None` with only its first line. Don't run with `--showlocals`, which prints passwords and tokens.
 
 ## Run
 

@@ -1,5 +1,6 @@
 import { APIRequestContext, expect } from '@playwright/test';
 import { env } from '../config/env';
+import { send } from './send';
 
 export type Account = { id: string; name: string; type: string; availableBalance: number };
 export type Beneficiary = { id: string; name: string; maskedIban: string };
@@ -9,7 +10,7 @@ export class AccountsApi {
   private get headers() { return { Authorization: `Bearer ${this.token}` }; }
 
   async list(): Promise<Account[]> {
-    const res = await this.request.get(`${env.apiUrl}/api/v1/accounts`, { headers: this.headers });
+    const res = await send(this.request, 'GET', `${env.apiUrl}/api/v1/accounts`, { headers: this.headers });
     expect(res.status(), 'GET /api/v1/accounts').toBe(200);
     return res.json();
   }
@@ -21,7 +22,7 @@ export class AccountsApi {
   }
 
   async beneficiaries(): Promise<Beneficiary[]> {
-    const res = await this.request.get(`${env.apiUrl}/api/v1/beneficiaries`, { headers: this.headers });
+    const res = await send(this.request, 'GET', `${env.apiUrl}/api/v1/beneficiaries`, { headers: this.headers });
     expect(res.status(), 'GET /api/v1/beneficiaries').toBe(200);
     return res.json();
   }

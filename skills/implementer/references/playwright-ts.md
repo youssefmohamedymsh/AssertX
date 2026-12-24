@@ -10,7 +10,7 @@ e2e/
   playwright.config.ts
   .env.example            BASE_URL=<qa url>, API_URL=, TEST_USER=, TEST_PASSWORD= (secrets empty)
   .gitignore              node_modules, test-results, playwright-report, .env
-  config/env.ts           reads TEST_ENV and process.env, fails fast on missing values
+  config/env.ts           reads process.env, fails fast on missing values; add a TEST_ENV switch for more than one environment
   pages/                  one class per page
   api/                    small API clients
   fixtures/test.ts        extends `test` with page objects, an API client and a signed-in page
@@ -52,7 +52,7 @@ function required(name: string): string {
 }
 export const env = {
   baseUrl: required('BASE_URL'),
-  apiUrl: process.env.API_URL ?? required('BASE_URL'),
+  apiUrl: process.env.API_URL || required('BASE_URL'),
   user: required('TEST_USER'),
   password: required('TEST_PASSWORD'),
 };
@@ -72,8 +72,19 @@ export class LoginPage {
   }
   async goto() { await this.page.goto('/'); }
   async signIn(user: string, password: string) {
-    await this.username.fill(user); await this.password.fill(password); await this.submit.click();
+    await this.username.fill(user);
+    await setSecret(this.password, password);
+    await this.submit.click();
   }
+}
+
+// Not fill(): Playwright writes a filled value into the HTML report as the step's title.
+export async function setSecret(field: Locator, value: string) {
+  await field.evaluate((el, v) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
 }
 ```
 
@@ -115,11 +126,12 @@ Data sets: loop over an array and create one `test()` per value, with the value 
 ```ts
 import { test, expect } from '@playwright/test';
 import { env } from '../../config/env';
+import { send } from '../../api/send';
 
 test('PAY-142-NEG-02 Amount 0 is rejected', async ({ request }) => {
-  const login = await request.post(`${env.apiUrl}/api/login`, { data: { username: env.user, password: env.password } });
+  const login = await send(request, 'POST', `${env.apiUrl}/api/login`, { data: { username: env.user, password: env.password } });
   const { token } = await login.json();
-  const res = await request.post(`${env.apiUrl}/api/v1/transfers/preview`, {
+  const res = await send(request, 'POST', `${env.apiUrl}/api/v1/transfers/preview`, {
     headers: { Authorization: `Bearer ${token}` },
     data: { sourceAccountId: 'ACC-CUR-001', beneficiaryId: 'BEN-01', amount: 0, currency: 'EGP' },
   });
@@ -127,7 +139,47 @@ test('PAY-142-NEG-02 Amount 0 is rejected', async ({ request }) => {
 });
 ```
 
-Put repeated API calls (sign-in, reset) in `api/` clients or a fixture.
+Put repeated API calls (sign-in, reset) in `api/` clients or a fixture. Send every signed request through one helper. When a connection fails, Playwright's error lists the request headers, the bearer token included, and `expect(response).toBeOK()` prints them on a wrong status:
+
+```ts
+export async function send(request: APIRequestContext, method: string, url: string, options: object = {}) {
+  try {
+    return await request.fetch(url, { method, ...options });
+  } catch (e) {
+    throw new Error(`${method} ${url} got no response: ${String((e as Error).message).split('\n')[0]}`);
+  }
+}
+```
+
+Assert on `res.status()`, not `toBeOK()`. Call something that needs no token first in each test (a reset, a health check, the sign-in), so an app that is down fails before a token is sent.
+
+## Secrets in the report
+
+The helper keeps the token out of the console and the JUnit file. The HTML report can still hold it when a signed request got no connection, because Playwright records the original error with the step. Before sharing `playwright-report/`, check it with a script. A text search of `index.html` finds nothing, because the data inside is zipped:
+
+```js
+// node check-report.mjs   (reads the secret names below from the environment, prints only yes or no)
+import { readFileSync } from 'node:fs';
+import { inflateRawSync } from 'node:zlib';
+try { await import('dotenv/config'); } catch { /* no .env support here: use the shell's variables */ }
+const secrets = ['TEST_PASSWORD'].map((n) => process.env[n]).filter(Boolean);
+if (!secrets.length) { console.error('No secret is set in the environment, so nothing was checked'); process.exit(2); }
+const html = readFileSync('playwright-report/index.html', 'utf8');
+const packed = html.match(/data:application\/zip;base64,([A-Za-z0-9+/=]+)/);
+if (!packed) { console.error('No packed data found in the report, so nothing was checked'); process.exit(2); }
+const z = Buffer.from(packed[1], 'base64');
+let text = html;
+for (let p = z.indexOf('PK\x01\x02', 0, 'latin1'); p >= 0 && z.readUInt32LE(p) === 0x02014b50; ) {
+  const [method, size, name, extra, comment, at] = [z.readUInt16LE(p + 10), z.readUInt32LE(p + 20), z.readUInt16LE(p + 28), z.readUInt16LE(p + 30), z.readUInt16LE(p + 32), z.readUInt32LE(p + 42)];
+  const start = at + 30 + z.readUInt16LE(at + 26) + z.readUInt16LE(at + 28);
+  const data = z.subarray(start, start + size);
+  text += (method === 8 ? inflateRawSync(data) : data).toString('utf8');
+  p += 46 + name + extra + comment;
+}
+const found = secrets.some((s) => text.includes(s)) || /Authorization: Bearer [\w.-]{8,}/i.test(text);
+console.log(found ? 'YES: the report holds a password or token. Do not share it.' : 'No password or token found in the report.');
+process.exit(found ? 1 : 0);
+```
 
 ## Run
 

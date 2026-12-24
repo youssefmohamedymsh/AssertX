@@ -56,7 +56,8 @@ The [generated test project](examples/outputs/implementer-automate-PAY-142-code/
 
 - It is one small story and a demo app built for it, not a benchmark. There is no comparison with other tools and no claim about time saved.
 - "Passed their checks" is not "fully verified". The demo app has no database access, so checks such as "no transfer record was created" are reported as not checkable. That is why the run report calls those cases Partial.
-- The roles were run on Dec 22, 2026 by Claude given the skill files. The design example was made before a few later wording changes to the designer.
+- The recorded runs are from Dec 22, 2026, by Claude given the skill files. The skills have had small wording changes since.
+- Counts vary between runs. On Dec 24 the planner, designer and implementer were checked again on version 0.3.0: the designer wrote 65 cases with 21 open questions, and every implementer run found the planted bug again.
 
 ### Not tested yet
 
@@ -163,7 +164,7 @@ examples/demo-app/README.md. Valid OTP hook: 123456. Fee: 5 EGP. Change no files
 
 AssertX sends nothing anywhere by itself. It reads from the tools you have connected, and is told to write to Notion or Jira only when you ask. The implementer is told to run only against the environment you name, to keep passwords and keys out of code and reports, and to ask before a step with a real-world effect.
 
-Playwright traces record typed passwords and request headers, so the generated projects keep them off by default.
+Playwright traces and HTML reports can hold a typed password or a request token. Generated projects keep traces off and enter passwords in a way the report doesn't show, and the Playwright guide has a check to run before you share a report. Treat test reports as private all the same.
 
 ## Changing it
 
